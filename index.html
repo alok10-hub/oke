@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIFA — Sistem Informasi Akademik Sekolah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --secondary: #06b6d4;
+      --bg-grad: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 50%, #f8fafc 100%);
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --text: #0f172a;
+      --muted: #64748b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg-grad); color: var(--text); min-height: 100vh; padding-bottom: 110px; overflow-x: hidden; }
+
+    /* Splash Screen */
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999; background: linear-gradient(135deg, #312e81, #0ea5e9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .splash-logo {
+      width: 84px; height: 84px; border-radius: 24px; background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 800; box-shadow: 0 16px 40px rgba(0,0,0,0.2);
+      animation: pulseLogo 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseLogo { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    /* Glass Card & Layout */
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    .glass-card {
+      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 20px; margin-bottom: 20px; transition: transform 0.25s ease;
+    }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+      padding: 14px 20px; border-radius: var(--radius);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.25rem; color: var(--primary); }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 18px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.2s ease; font-size: 0.9rem;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(79, 70, 229, 0.3); }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #cbd5e1;
+      background: rgba(255,255,255,0.9); font-size: 0.95rem; outline: none; transition: border 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    /* Grid & Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .stat-card { padding: 18px; border-radius: 18px; background: rgba(255,255,255,0.85); border: 1px solid var(--glass-border); }
+    .stat-title { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; margin-top: 4px; color: var(--primary); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { font-weight: 700; color: var(--muted); background: rgba(241, 245, 249, 0.7); }
+
+    /* Bottom Glass Bar */
+    .bottom-glass-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 720px; z-index: 900;
+      background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 24px;
+      box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+      display: flex; justify-content: space-around; align-items: center; padding: 8px 6px;
+    }
+    .nav-item {
+      flex: 1; text-align: center; padding: 8px 4px; border-radius: 16px; cursor: pointer;
+      color: var(--muted); font-size: 0.72rem; font-weight: 600; transition: all 0.25s ease;
+    }
+    .nav-item.active { background: var(--primary); color: #fff; transform: translateY(-3px); }
+    .nav-item span { display: block; font-size: 1.15rem; margin-bottom: 2px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 20px; right: 20px; z-index: 9999; padding: 12px 20px; border-radius: 12px;
+      background: #0f172a; color: #fff; font-weight: 600; font-size: 0.9rem;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 950; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-content { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+
+    /* Footer */
+    footer.sifa-footer {
+      text-align: center; padding: 18px 0 10px; font-weight: 800; letter-spacing: 0.2em;
+      color: var(--muted); font-size: 0.9rem;
+    }
+
+    /* PRINT ID CARD: 1 SISWA = 1 HALAMAN */
+    .idcard-sheet {
+      width: 340px; margin: 0 auto 24px; padding: 20px; border-radius: 18px;
+      background: #fff; border: 2px solid var(--primary); text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    .idcard-qr { display: flex; justify-content: center; margin: 14px 0; }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .no-print, .topbar, .bottom-glass-bar, footer.sifa-footer, #login-view { display: none !important; }
+      #print-area { display: block !important; }
+      .idcard-sheet {
+        page-break-after: always !important;
+        break-after: page !important;
+        box-shadow: none !important;
+        margin: 20mm auto !important;
+      }
+      .idcard-sheet:last-child { page-break-after: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-logo">SIFA</div>
+    <h2 style="margin-top:16px; font-weight:700;">Sistem Informasi Akademik Sekolah</h2>
+    <p id="splash-type" style="opacity:0.85; margin-top:6px; font-size:0.9rem;"></p>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="container" style="max-width:440px; padding-top:8vh;">
+    <div class="glass-card" style="padding:32px;">
+      <div style="text-align:center; margin-bottom:24px;">
+        <div class="brand-badge" style="width:64px; height:64px; margin:0 auto 12px; font-size:1.5rem;">S</div>
+        <h1 style="font-size:1.5rem; font-weight:800;">SIFA</h1>
+        <p style="color:var(--muted); font-size:0.9rem;">Sistem Informasi Akademik Sekolah</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="login-user" required placeholder="Masukkan username" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div style="position:relative;">
+            <input type="password" id="login-pass" required placeholder="Masukkan password" style="padding-right:44px;" />
+            <button type="button" onclick="togglePasswordVisibility('login-pass', this)" title="Lihat/Sembunyikan Sandi"
+              style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:1.1rem; color:var(--muted);">
+              👁️
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Masuk ke SIFA</button>
+      </form>
+      <div style="text-align:center; margin-top:16px; font-size:0.85rem; color:var(--muted);">
+        Belum punya akun?
+        <a href="javascript:void(0)" onclick="openRegisterModal()" style="color:var(--primary); font-weight:700; text-decoration:none;">Daftar Akun</a>
+      </div>
+    </div>
+    <footer class="sifa-footer">SIFA</footer>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="app-view" class="container hidden">
+    <!-- Topbar -->
+    <div class="topbar glass-card">
+      <div class="brand">
+        <div class="brand-badge">S</div>
+        <div>
+          <div style="line-height:1.1;">SIFA</div>
+          <div id="user-role-badge" style="font-size:0.72rem; color:var(--muted); font-weight:600;"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
+      </div>
+    </div>
+
+    <!-- Pages Container -->
+    <div id="page-dashboard" class="app-page">
+      <div class="glass-card">
+        <h2 id="welcome-text" style="font-weight:800;">Selamat Datang</h2>
+        <p style="color:var(--muted); font-size:0.9rem;">Ringkasan aktivitas akademik dan kehadiran hari ini.</p>
+      </div>
+      <div id="dashboard-stats" class="stats-grid"></div>
+      <div class="glass-card">
+        <h3 style="margin-bottom:12px;">Grafik Kehadiran Hari Ini</h3>
+        <canvas id="attendanceChart" height="90"></canvas>
+      </div>
+      <div class="glass-card">
+        <h3 style="margin-bottom:10px;">Pengumuman Terbaru</h3>
+        <div id="dashboard-pengumuman" style="font-size:0.9rem; color:var(--muted);">Memuat...</div>
+      </div>
+    </div>
+
+    <!-- Page Siswa & ID Card -->
+    <div id="page-siswa" class="app-page hidden">
+      <div class="glass-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h3>Data Siswa & Kartu Identitas</h3>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-add-siswa" class="btn btn-primary btn-sm" onclick="openSiswaModal()">+ Tambah Siswa</button>
+            <button class="btn btn-outline btn-sm" onclick="renderPrintAllCards()">🖨️ Cetak Semua ID Card (1/Hal)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID Siswa</th><th>NIS/NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Wajah</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="siswa-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="print-area" class="hidden"></div>
+    </div>
+
+    <!-- Page Absensi (QR & Face Recognition) -->
+    <div id="page-absensi" class="app-page hidden">
+      <div class="glass-card">
+        <h3>Absensi Digital (QR Code & Pengenalan Wajah)</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:14px;">Pilih metode pemindaian yang terhubung langsung dengan ID Siswa unik.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="btn btn-primary btn-sm" onclick="startQrScanner()">📷 Scan QR ID Card</button>
+          <button class="btn btn-outline btn-sm" onclick="startFaceScanner()">🧑 Scan Wajah Alternatif</button>
+          <button class="btn btn-danger btn-sm" onclick="stopAllCameras()">Stop Kamera</button>
+        </div>
+        <div id="qr-reader" style="width:100%; max-width:420px; margin:0 auto;"></div>
+        <div id="face-reader-wrap" class="hidden" style="text-align:center;">
+          <video id="face-video" autoplay muted playsinline style="width:100%; max-width:420px; border-radius:16px; border:2px solid var(--primary);"></video>
+          <div id="face-status" style="margin-top:8px; font-weight:600; color:var(--primary);"></div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3 style="margin-bottom:10px;">Riwayat Absensi</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>ID Siswa</th><th>Masuk</th><th>Status</th><th>Metode</th></tr></thead>
+            <tbody id="absensi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Akademik (Nilai, Jadwal, Izin, Pengumuman, Undangan) -->
+    <div id="page-akademik" class="app-page hidden">
+      <div class="glass-card">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="btn btn-primary btn-sm" onclick="switchSubTab('sub-nilai')">Nilai Siswa</button>
+          <button class="btn btn-outline btn-sm" onclick="switchSubTab('sub-izin')">Pengajuan Izin</button>
+          <button class="btn btn-outline btn-sm" onclick="switchSubTab('sub-pengumuman')">Pengumuman</button>
+          <button class="btn btn-outline btn-sm" onclick="switchSubTab('sub-undangan')">Undangan</button>
+        </div>
+
+        <div id="sub-nilai" class="sub-tab">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <h4>Daftar Nilai Siswa</h4>
+            <button class="btn btn-primary btn-sm" onclick="openNilaiModal()">+ Input Nilai</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>ID Siswa</th><th>Mapel</th><th>UTS</th><th>UAS</th><th>Akhir</th></tr></thead><tbody id="nilai-tbody"></tbody></table></div>
+        </div>
+
+        <div id="sub-izin" class="sub-tab hidden">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <h4>Pengajuan Izin Siswa</h4>
+            <button class="btn btn-primary btn-sm" onclick="openIzinModal()">+ Ajukan Izin</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>ID Siswa</th><th>Jenis</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="izin-tbody"></tbody></table></div>
+        </div>
+
+        <div id="sub-pengumuman" class="sub-tab hidden">
+          <button class="btn btn-primary btn-sm" style="margin-bottom:10px;" onclick="promptPengumuman()">+ Buat Pengumuman</button>
+          <div id="list-pengumuman"></div>
+        </div>
+
+        <div id="sub-undangan" class="sub-tab hidden">
+          <button class="btn btn-primary btn-sm" style="margin-bottom:10px;" onclick="promptUndangan()">+ Buat Undangan Digital</button>
+          <div id="list-undangan"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Pengaturan (Admin) -->
+    <div id="page-pengaturan" class="app-page hidden">
+      <div class="glass-card">
+        <h3>Persetujuan Pengajuan Akun</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin:6px 0 14px;">Daftar pendaftar baru yang menunggu persetujuan Admin.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Nama Lengkap</th><th>Username</th><th>Role</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="pending-users-tbody">
+              <tr><td colspan="5" style="text-align:center;">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="glass-card">
+        <h3>Pengaturan & Backup Database</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin:8px 0 16px;">Kelola pencadangan database Google Sheets dan pantau aktivitas sistem.</p>
+        <button class="btn btn-primary" onclick="backupDatabase()">💾 Backup Database Sekarang</button>
+      </div>
+    </div>
+
+    <footer class="sifa-footer">SIFA</footer>
+  </div>
+
+  <!-- Bottom Glass Bar Navigation -->
+  <nav id="bottom-nav" class="bottom-glass-bar hidden">
+    <div class="nav-item active" onclick="navigate('dashboard', this)"><span>🏠</span>Beranda</div>
+    <div class="nav-item" onclick="navigate('siswa', this)"><span>🎓</span>Siswa</div>
+    <div class="nav-item" onclick="navigate('absensi', this)"><span>📷</span>Absensi</div>
+    <div class="nav-item" onclick="navigate('akademik', this)"><span>📚</span>Akademik</div>
+    <div class="nav-item" id="nav-settings" onclick="navigate('pengaturan', this)"><span>⚙️</span>Sistem</div>
+  </nav>
+
+  <!-- Generic Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="glass-card modal-content" id="modal-body"></div>
+  </div>
+
+  <script>
+    // =====================================================
+    // KONFIGURASI UTAMA (WAJIB DIGANTI SETELAH DEPLOY)
+    // =====================================================
+    const SCRIPT_URL = "tempel_url_script_disini";
+
+    let STATE = {
+      token: localStorage.getItem("sifa_token") || "",
+      user: JSON.parse(localStorage.getItem("sifa_user") || "null"),
+      siswa: [],
+      qrScanner: null,
+      faceStream: null,
+      chart: null
+    };
+
+    // Splash screen animation
+    window.addEventListener("DOMContentLoaded", () => {
+      const txt = "Digitalisasi Akademik, Absensi & Komunikasi";
+      let i = 0;
+      const el = document.getElementById("splash-type");
+      const timer = setInterval(() => {
+        el.textContent += txt.charAt(i++);
+        if (i >= txt.length) clearInterval(timer);
+      }, 35);
+      setTimeout(() => {
+        document.getElementById("splash-screen").style.opacity = "0";
+        document.getElementById("splash-screen").style.visibility = "hidden";
+        if (STATE.token && STATE.user) initApp();
+      }, 1500);
+    });
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.background = isError ? "#ef4444" : "#0f172a";
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3200);
+    }
+
+    async function apiCall(action, payload = {}) {
+      if (SCRIPT_URL === "tempel_url_script_disini") {
+        showToast("SCRIPT_URL belum diganti dengan URL Web App Google Apps Script!", true);
+        return { status: "error", message: "SCRIPT_URL belum dikonfigurasi." };
+      }
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action, token: STATE.token, ...payload })
+        });
+        const data = await res.json();
+        if (data.code === 401) { logout(); }
+        return data;
+      } catch (err) {
+        showToast("Gagal terhubung ke server: " + err.message, true);
+        return { status: "error", message: err.message };
+      }
+    }
+
+    // Login Handler
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("login-user").value.trim();
+      const password = document.getElementById("login-pass").value;
+      const res = await apiCall("login", { username, password });
+      if (res.status === "ok") {
+        STATE.token = res.token;
+        STATE.user = res.user;
+        localStorage.setItem("sifa_token", res.token);
+        localStorage.setItem("sifa_user", JSON.stringify(res.user));
+        showToast("Berhasil masuk sebagai " + res.user.role);
+        initApp();
+      } else {
+        showToast(res.message || "Login gagal", true);
+      }
+    });
+
+    function logout() {
+      stopAllCameras();
+      apiCall("logout");
+      localStorage.removeItem("sifa_token");
+      localStorage.removeItem("sifa_user");
+      STATE.token = "";
+      STATE.user = null;
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("bottom-nav").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+
+    function initApp() {
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+      document.getElementById("bottom-nav").classList.remove("hidden");
+      document.getElementById("user-role-badge").textContent = `${STATE.user.nama_lengkap} (${STATE.user.role})`;
+      document.getElementById("welcome-text").textContent = `Selamat Datang, ${STATE.user.nama_lengkap}`;
+      document.getElementById("btn-add-siswa").classList.toggle("hidden", STATE.user.role !== "ADMIN");
+      document.getElementById("nav-settings").classList.toggle("hidden", STATE.user.role !== "ADMIN");
+      loadDashboard();
+    }
+
+    function navigate(page, el) {
+      stopAllCameras();
+      document.querySelectorAll(".app-page").forEach(p => p.classList.add("hidden"));
+      document.getElementById("page-" + page).classList.remove("hidden");
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      if (el) el.classList.add("active");
+      if (page === "dashboard") loadDashboard();
+      if (page === "siswa") loadSiswa();
+      if (page === "absensi") loadAbsensi();
+      if (page === "akademik") loadAkademik();
+      if (page === "pengaturan") loadPendingUsers();
+    }
+
+    async function loadDashboard() {
+      const res = await apiCall("getDashboard");
+      if (res.status !== "ok") return;
+      const s = res.stats || {};
+      document.getElementById("dashboard-stats").innerHTML = `
+        <div class="stat-card"><div class="stat-title">Total Siswa</div><div class="stat-value">${s.total_siswa || 0}</div></div>
+        <div class="stat-card"><div class="stat-title">Hadir Hari Ini</div><div class="stat-value" style="color:var(--success);">${s.hadir || 0}</div></div>
+        <div class="stat-card"><div class="stat-title">Terlambat</div><div class="stat-value" style="color:var(--warning);">${s.terlambat || 0}</div></div>
+        <div class="stat-card"><div class="stat-title">Izin / Sakit</div><div class="stat-value" style="color:var(--secondary);">${(s.izin || 0) + (s.sakit || 0)}</div></div>
+      `;
+      const pEl = document.getElementById("dashboard-pengumuman");
+      pEl.innerHTML = (res.pengumuman || []).map(p => `<div style="padding:8px 0; border-bottom:1px solid #e2e8f0;"><b>${p.judul}</b><br/><span>${p.isi}</span></div>`).join("") || "Belum ada pengumuman.";
+
+      const ctx = document.getElementById("attendanceChart").getContext("2d");
+      if (STATE.chart) STATE.chart.destroy();
+      STATE.chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Hadir", "Terlambat", "Izin", "Sakit"],
+          datasets: [{ label: "Jumlah Siswa", data: [s.hadir||0, s.terlambat||0, s.izin||0, s.sakit||0], backgroundColor: ["#10b981","#f59e0b","#06b6d4","#8b5cf6"], borderRadius: 8 }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    async function loadSiswa() {
+      const res = await apiCall("getSiswa");
+      if (res.status !== "ok") return;
+      STATE.siswa = res.data || [];
+      document.getElementById("siswa-tbody").innerHTML = STATE.siswa.map(s => `
+        <tr>
+          <td><b>${s.id_siswa}</b></td>
+          <td>${s.nis_nisn || "-"}</td>
+          <td>${s.nama_lengkap}</td>
+          <td>${s.id_kelas || "-"}</td>
+          <td>${s.status_wajah || "BELUM"}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="printSingleCard('${s.id_siswa}')">🖨️ ID Card</button>
+            ${STATE.user.role === "ADMIN" ? `<button class="btn btn-danger btn-sm" onclick="deleteSiswa('${s.id_siswa}')">Hapus</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center;">Belum ada data siswa.</td></tr>`;
+    }
+
+    function openSiswaModal() {
+      document.getElementById("modal-body").innerHTML = `
+        <h3 style="margin-bottom:14px;">Tambah Siswa Baru</h3>
+        <form onsubmit="submitSiswa(event)">
+          <div class="form-group"><label>NIS/NISN</label><input id="f-nis" required /></div>
+          <div class="form-group"><label>Nama Lengkap</label><input id="f-nama" required /></div>
+          <div class="form-group"><label>Kelas (contoh: Kelas 1)</label><input id="f-kelas" required /></div>
+          <div class="form-group"><label>Nama Wali Murid</label><input id="f-ortu" required /></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan</button>
+          </div>
+        </form>
+      `;
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    async function submitSiswa(e) {
+      e.preventDefault();
+      const res = await apiCall("saveSiswa", {
+        data: {
+          nis_nisn: document.getElementById("f-nis").value,
+          nama_lengkap: document.getElementById("f-nama").value,
+          id_kelas: document.getElementById("f-kelas").value,
+          nama_ortu: document.getElementById("f-ortu").value
+        }
+      });
+      if (res.status === "ok") { showToast(res.message); closeModal(); loadSiswa(); }
+      else showToast(res.message, true);
+    }
+
+    async function deleteSiswa(id) {
+      if (!confirm("Hapus data siswa " + id + "?")) return;
+      const res = await apiCall("deleteSiswa", { id_siswa: id });
+      if (res.status === "ok") { showToast(res.message); loadSiswa(); }
+    }
+
+    // Cetak ID Card 1 Siswa = 1 Halaman
+    function buildCardHtml(s) {
+      return `
+        <div class="idcard-sheet">
+          <div style="font-weight:800; color:var(--primary); font-size:1.2rem;">SIFA — ID CARD SISWA</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">Kartu Identitas Digital</div>
+          <h2 style="margin:6px 0;">${s.nama_lengkap}</h2>
+          <div>NIS/NISN: <b>${s.nis_nisn || "-"}</b></div>
+          <div>Kelas: <b>${s.id_kelas || "-"}</b></div>
+          <div>ID Unik: <b>${s.id_siswa}</b></div>
+          <div class="idcard-qr" id="qr-${s.id_siswa}"></div>
+          <div style="font-size:0.72rem; color:var(--muted);">Pindai untuk Absensi Digital SIFA</div>
+        </div>
+      `;
+    }
+
+    function printSingleCard(id) {
+      const s = STATE.siswa.find(item => item.id_siswa === id);
+      if (!s) return;
+      const area = document.getElementById("print-area");
+      area.innerHTML = buildCardHtml(s);
+      area.classList.remove("hidden");
+      new QRCode(document.getElementById("qr-" + s.id_siswa), { text: s.id_siswa, width: 150, height: 150 });
+      setTimeout(() => { window.print(); area.classList.add("hidden"); }, 400);
+    }
+
+    function renderPrintAllCards() {
+      if (!STATE.siswa.length) return showToast("Tidak ada data siswa untuk dicetak.", true);
+      const area = document.getElementById("print-area");
+      area.innerHTML = STATE.siswa.map(buildCardHtml).join("");
+      area.classList.remove("hidden");
+      STATE.siswa.forEach(s => {
+        new QRCode(document.getElementById("qr-" + s.id_siswa), { text: s.id_siswa, width: 150, height: 150 });
+      });
+      setTimeout(() => { window.print(); area.classList.add("hidden"); }, 600);
+    }
+
+    // Absensi QR & Wajah
+    async function loadAbsensi() {
+      const res = await apiCall("getAbsensi");
+      if (res.status !== "ok") return;
+      document.getElementById("absensi-tbody").innerHTML = (res.data || []).map(a => `
+        <tr><td>${a.tanggal}</td><td><b>${a.id_siswa}</b></td><td>${a.waktu_masuk}</td><td>${a.status}</td><td>${a.metode}</td></tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;">Belum ada catatan absensi.</td></tr>`;
+    }
+
+    function startQrScanner() {
+      stopAllCameras();
+      if (STATE.user.role === "WALI_MURID") return showToast("Hanya Admin/Guru yang dapat memindai absensi.", true);
+      STATE.qrScanner = new Html5Qrcode("qr-reader");
+      STATE.qrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 220 },
+        async (decodedText) => {
+          stopAllCameras();
+          const res = await apiCall("recordAbsensi", { data: { id_siswa: decodedText.trim(), metode: "QR" } });
+          showToast(res.message, res.status !== "ok");
+          loadAbsensi();
+        }
+      ).catch(err => showToast("Kamera QR gagal dibuka: " + err, true));
+    }
+
+    async function startFaceScanner() {
+      stopAllCameras();
+      document.getElementById("face-reader-wrap").classList.remove("hidden");
+      const statusEl = document.getElementById("face-status");
+      statusEl.textContent = "Membuka kamera & menyiapkan verifikasi biometrik wajah...";
+      try {
+        STATE.faceStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById("face-video").srcObject = STATE.faceStream;
+        statusEl.textContent = "Kamera aktif. Pastikan model face-api.js terpasang untuk pencocokan descriptor biometrik.";
+      } catch (err) {
+        statusEl.textContent = "Izin kamera ditolak atau tidak tersedia.";
+      }
+    }
+
+    function stopAllCameras() {
+      if (STATE.qrScanner) {
+        STATE.qrScanner.stop().catch(() => {});
+        STATE.qrScanner = null;
+      }
+      if (STATE.faceStream) {
+        STATE.faceStream.getTracks().forEach(t => t.stop());
+        STATE.faceStream = null;
+      }
+      document.getElementById("face-reader-wrap").classList.add("hidden");
+    }
+
+    // Akademik
+    function switchSubTab(id) {
+      document.querySelectorAll(".sub-tab").forEach(el => el.classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    async function loadAkademik() {
+      const [n, i, p, u] = await Promise.all([
+        apiCall("getNilai"), apiCall("getIzin"), apiCall("getPengumuman"), apiCall("getUndangan")
+      ]);
+      if (n.status === "ok") {
+        document.getElementById("nilai-tbody").innerHTML = (n.data || []).map(x => `
+          <tr><td>${x.id_siswa}</td><td>${x.id_mapel}</td><td>${x.uts}</td><td>${x.uas}</td><td><b>${x.nilai_akhir}</b></td></tr>
+        `).join("") || `<tr><td colspan="5">Belum ada nilai.</td></tr>`;
+      }
+      if (i.status === "ok") {
+        document.getElementById("izin-tbody").innerHTML = (i.data || []).map(x => `
+          <tr>
+            <td>${x.tanggal_mulai}</td><td>${x.id_siswa}</td><td>${x.jenis_izin}</td><td>${x.alasan}</td><td><b>${x.status}</b></td>
+            <td>${(STATE.user.role !== "WALI_MURID" && x.status === "MENUNGGU") ? `<button class="btn btn-success btn-sm" onclick="prosesIzin('${x.id_izin}','DISETUJUI')">Setuju</button>` : "-"}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="6">Belum ada pengajuan izin.</td></tr>`;
+      }
+      if (p.status === "ok") {
+        document.getElementById("list-pengumuman").innerHTML = (p.data || []).map(x => `<div style="padding:10px 0; border-bottom:1px solid #e2e8f0;"><b>${x.judul}</b><p>${x.isi}</p></div>`).join("");
+      }
+      if (u.status === "ok") {
+        document.getElementById("list-undangan").innerHTML = (u.data || []).map(x => `<div style="padding:10px 0; border-bottom:1px solid #e2e8f0;"><b>${x.judul}</b> — ${x.tanggal} (${x.lokasi})</div>`).join("");
+      }
+    }
+
+    function openNilaiModal() {
+      document.getElementById("modal-body").innerHTML = `
+        <h3 style="margin-bottom:12px;">Input Nilai Siswa</h3>
+        <form onsubmit="submitNilai(event)">
+          <div class="form-group"><label>ID Siswa</label><input id="n-id" placeholder="SISWA001" required /></div>
+          <div class="form-group"><label>Mata Pelajaran</label><input id="n-mapel" placeholder="Matematika" required /></div>
+          <div class="form-group"><label>UTS</label><input id="n-uts" type="number" required /></div>
+          <div class="form-group"><label>UAS</label><input id="n-uas" type="number" required /></div>
+          <button type="submit" class="btn btn-primary">Simpan Nilai</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        </form>`;
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    async function submitNilai(e) {
+      e.preventDefault();
+      const uts = Number(document.getElementById("n-uts").value);
+      const uas = Number(document.getElementById("n-uas").value);
+      const res = await apiCall("saveNilai", {
+        data: { id_siswa: document.getElementById("n-id").value, id_mapel: document.getElementById("n-mapel").value, tugas: uts, ulangan: uts, uts, uas, praktik: uas }
+      });
+      showToast(res.message, res.status !== "ok");
+      closeModal(); loadAkademik();
+    }
+
+    function openIzinModal() {
+      document.getElementById("modal-body").innerHTML = `
+        <h3 style="margin-bottom:12px;">Ajukan Izin Siswa</h3>
+        <form onsubmit="submitIzin(event)">
+          <div class="form-group"><label>ID Siswa</label><input id="iz-id" placeholder="SISWA001" required /></div>
+          <div class="form-group"><label>Jenis Izin</label><select id="iz-jenis"><option>Izin Sakit</option><option>Keperluan Keluarga</option><option>Pulang Lebih Awal</option></select></div>
+          <div class="form-group"><label>Tanggal</label><input id="iz-tgl" type="date" required /></div>
+          <div class="form-group"><label>Alasan</label><textarea id="iz-alasan" required></textarea></div>
+          <button type="submit" class="btn btn-primary">Kirim</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        </form>`;
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    async function submitIzin(e) {
+      e.preventDefault();
+      const res = await apiCall("submitIzin", {
+        data: {
+          id_siswa: document.getElementById("iz-id").value,
+          jenis_izin: document.getElementById("iz-jenis").value,
+          tanggal_mulai: document.getElementById("iz-tgl").value,
+          alasan: document.getElementById("iz-alasan").value
+        }
+      });
+      showToast(res.message, res.status !== "ok");
+      closeModal(); loadAkademik();
+    }
+
+    async function prosesIzin(id_izin, status) {
+      const res = await apiCall("processIzin", { data: { id_izin, status } });
+      showToast(res.message, res.status !== "ok");
+      loadAkademik();
+    }
+
+    async function promptPengumuman() {
+      const judul = prompt("Judul Pengumuman:");
+      if (!judul) return;
+      const isi = prompt("Isi Pengumuman:");
+      const res = await apiCall("savePengumuman", { data: { judul, isi } });
+      showToast(res.message); loadAkademik();
+    }
+
+    async function promptUndangan() {
+      const judul = prompt("Judul Undangan:");
+      if (!judul) return;
+      const tanggal = prompt("Tanggal (YYYY-MM-DD):");
+      const lokasi = prompt("Lokasi:");
+      const res = await apiCall("saveUndangan", { data: { judul, tanggal, lokasi } });
+      showToast(res.message); loadAkademik();
+    }
+
+    async function backupDatabase() {
+      const res = await apiCall("backupDatabase");
+      showToast(res.message, res.status !== "ok");
+    }
+
+    // Toggle Lihat/Sembunyikan Sandi
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        input.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
+    // Modal Daftar Akun Baru
+    function openRegisterModal() {
+      document.getElementById("modal-body").innerHTML = `
+        <h3 style="margin-bottom:14px;">Daftar Akun Baru</h3>
+        <form onsubmit="submitRegister(event)">
+          <div class="form-group"><label>Nama Lengkap</label><input id="reg-nama" required placeholder="Nama lengkap Anda" /></div>
+          <div class="form-group"><label>Username</label><input id="reg-user" required placeholder="Username unik" /></div>
+          <div class="form-group">
+            <label>Password</label>
+            <div style="position:relative;">
+              <input id="reg-pass" type="password" required placeholder="Buat password" style="padding-right:44px;" />
+              <button type="button" onclick="togglePasswordVisibility('reg-pass', this)"
+                style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:1.1rem; color:var(--muted);">
+                👁️
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Daftar Sebagai</label>
+            <select id="reg-role">
+              <option value="WALI_MURID">Wali Murid</option>
+              <option value="WALI_KELAS">Wali Kelas (Guru)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>ID Siswa / NIP (Opsional)</label><input id="reg-ref" placeholder="Contoh: SISWA001" /></div>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+            <button type="submit" class="btn btn-primary">Kirim Pengajuan</button>
+          </div>
+        </form>
+      `;
+      document.getElementById("modal-backdrop").classList.remove("hidden");
+    }
+
+    async function submitRegister(e) {
+      e.preventDefault();
+      const res = await apiCall("registerUser", {
+        data: {
+          nama_lengkap: document.getElementById("reg-nama").value.trim(),
+          username: document.getElementById("reg-user").value.trim(),
+          password: document.getElementById("reg-pass").value,
+          role: document.getElementById("reg-role").value,
+          ref_id: document.getElementById("reg-ref").value.trim()
+        }
+      });
+      showToast(res.message, res.status !== "ok");
+      if (res.status === "ok") closeModal();
+    }
+
+    // Persetujuan Pengajuan Akun oleh Admin
+    async function loadPendingUsers() {
+      if (STATE.user.role !== "ADMIN") return;
+      const res = await apiCall("getPendingUsers");
+      const tbody = document.getElementById("pending-users-tbody");
+      if (res.status !== "ok") {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Gagal memuat pengajuan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = (res.data || []).map(u => `
+        <tr>
+          <td>${u.nama_lengkap}</td>
+          <td><b>${u.username}</b></td>
+          <td>${u.role}</td>
+          <td>${u.status}</td>
+          <td>
+            <button class="btn btn-success btn-sm" onclick="approveAccount('${u.id_user}', 'AKTIF')">Setujui</button>
+            <button class="btn btn-danger btn-sm" onclick="approveAccount('${u.id_user}', 'DITOLAK')">Tolak</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;">Tidak ada pengajuan akun baru.</td></tr>`;
+    }
+
+    async function approveAccount(id_user, status) {
+      const res = await apiCall("approveUser", { data: { id_user, status } });
+      showToast(res.message, res.status !== "ok");
+      loadPendingUsers();
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
